@@ -182,6 +182,35 @@ def expand_table(rows):
     return out
 
 
+def modifier_leaks(tables):
+    """The rows the game reads differently because a part's row modifiers stay in force in the parts merged after it.
+
+    The game appends a child part's rows to its parent's table (lua/common/jbeam/slotSystem.lua, unifyParts) and walks
+    the whole table with one set of modifiers, while expand_table starts each part with none. tables: [(part, rows)]
+    of one section, in the game's order (the parts tree, parent before child, slots in order). Returns
+    [(part, record read alone, record as the game reads it)] for the rows that differ.
+    """
+    carried, out = {}, []
+    for part, rows in tables:
+        if not rows or not isinstance(rows[0], list):
+            continue
+        header = [str(h).rstrip(":") for h in rows[0]]
+        own = {}
+        for row in rows[1:]:
+            if isinstance(row, dict):
+                own.update(row)
+                carried.update(row)
+                continue
+            if not isinstance(row, list):
+                continue
+            inline = row[-1] if row and isinstance(row[-1], dict) else {}
+            cells = dict(zip(header, row[:-1] if row and isinstance(row[-1], dict) else row))
+            alone, game = {**own, **inline, **cells}, {**carried, **inline, **cells}
+            if alone != game:
+                out.append((part, alone, game))
+    return out
+
+
 MAX_EXPR = 400                 # characters: longer "$=" expressions are refused
 
 

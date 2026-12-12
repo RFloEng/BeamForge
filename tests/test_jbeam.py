@@ -44,5 +44,22 @@ class TestJBeamParser(unittest.TestCase):
             jbeam.resolve("$=os.system('x')", {})
 
 
+class TestModifierLeaks(unittest.TestCase):
+    PARENT = [["id1:", "id2:"], {"beamSpring": 1000, "beamDamp": 5}, ["a", "b"]]
+    CHILD = [["id1:", "id2:"], ["c", "d"], {"beamSpring": 20}, ["e", "f"]]
+
+    def test_a_parents_modifiers_reach_the_child(self):
+        out = jbeam.modifier_leaks([("p", self.PARENT), ("c", self.CHILD)])
+        self.assertEqual([(p, g["id1"]) for p, _, g in out], [("c", "c"), ("c", "e")])
+        _, alone, game = out[0]
+        self.assertNotIn("beamSpring", alone)
+        self.assertEqual((game["beamSpring"], game["beamDamp"]), (1000, 5))
+        self.assertEqual((out[1][2]["beamSpring"], out[1][2]["beamDamp"]), (20, 5))
+
+    def test_a_part_that_sets_its_own_values_does_not_differ(self):
+        child = [["id1:", "id2:"], {"beamSpring": 1, "beamDamp": 1}, ["c", "d"]]
+        self.assertEqual(jbeam.modifier_leaks([("p", self.PARENT), ("c", child)]), [])
+
+
 if __name__ == "__main__":
     unittest.main()

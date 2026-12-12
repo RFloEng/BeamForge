@@ -453,6 +453,13 @@ out). `shell` is the body's own parts (what a body-in-white test measures), `all
 car whose body is a mechanism between the mounts is reported as having no valid result. Needs numpy and scipy. The result depends on how the bench is
 defined (what counts as body, where it is loaded): compare cars with each other and with the real figures to a factor of about two, not closer.
 
+### Stiffness picture
+
+`python tools/stiffness_view.py <mod.zip> --base sunburst2 --config sport_RS_M --vehicles <BeamNG>/content/vehicles` draws a built car against its
+base into `views/stiffness/` (`car.png`, one `corner_<wheel>.png` per wheel): nodes coloured by stability band, ringed when they are at the
+stiffness limit the base allows, and beams blue where softer than the base's, red where stiffer, green where new. It prints each corner's ringed
+nodes. About half the base's own nodes are at that limit by the rule (own value or the base's median), so read the rings with that in mind.
+
 ### Tyre testbed
 
 `python tools/tyre_testbed.py --vehicles <BeamNG>/content/vehicles [--svj car.svj.json] [--csv library.csv] [--png curves.png]` reads every tyre part of your
