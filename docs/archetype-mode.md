@@ -131,10 +131,27 @@ ejes; una caja de dirección (en vez de cremallera) da error.
 | Fase | Qué | Hecho cuando |
 |---|---|---|
 | 1 | Control de lambda; sin vigas a cero; módulos con anclajes; chasis de unión | un probe rueda sin vibrar ni romper (**hecho**, v5, 2026-12-22) |
-| 2 | Catálogo automático de suspensiones por tipo y elección de donante | la elección sale sola del SVJ |
+| 2 | Catálogo automático de suspensiones por tipo y elección de donante | la elección sale sola del SVJ (**hecho**, 2026-12-22; tres coches probados en el juego) |
 | 3 | Pivotes y buje en los puntos del SVJ | convergencia y caída a menos del 20 % del SVJ (**hecho**, v7, 2026-12-22) |
 | 4 | Chasis con la forma de la malla, peso del SVJ (822 kg) | peso a menos del 10 % (**hecho**, v9: 822,1 kg, CG 1,282 m, torsión 5168 Nm/grado, 2026-12-22) |
 | 5 | Puertas, capós y mallas | |
+
+### Fase 2: la elección (2026-12-22, `donor_choice.py`, `tools/svj_archetype.py`)
+
+    python tools/svj_archetype.py <coche.svj.json> --id <id> --name "<nombre>"      (--list: solo la clasificación)
+
+- El tipo no se decide con una etiqueta: la suspensión de cada coche del juego se coloca de verdad en los puntos del SVJ y solo compiten
+  las que entran y pasan los límites de nodos y las curvas de convergencia y caída.
+- Coste: cuánto cambian de largo las vigas, cuánto se mueven los nodos, carga por rueda, rigidez perdida por los límites y lado de la
+  cremallera. Si el coche no pasa los controles, se prueba la siguiente pareja (hasta 4).
+- Motor, caja, llantas y neumáticos salen del catálogo; lo que el SVJ no dice toma un valor por defecto y se avisa.
+- En el eje trasero McPherson entra un solo donante: no hay alternativa si falla.
+- Si el SVJ no da ralentí se toma uno con el 40 % del par máximo: con las 900 rpm del motor donante el motor se calaba al frenar.
+- Probados en llano, curvas, a fondo, frenada fuerte y caída de 40 cm: motor central (144 km/h) y 4x4 delantero (112 km/h), bien; motor
+  trasero con brazos de 1,27 m (119 km/h), sin roturas, pero el eje trasero flexa alrededor de 1 grado de convergencia en marcha.
+- Los SVJ de RBR pueden traer brazos de más de un metro que cruzan el centro: son los del simulador, no un error.
+- 22 de los 67 SVJ de RBR traían los extremos de muelles y amortiguadores en los ejes antiguos (fallo del conversor de RBR, archivos ya
+  corregidos). Con copias corregidas a mano, 66 de los 67 encuentran donante en los dos ejes; al otro le faltan datos de dirección.
 
 ### Lo que enseñó el segundo coche (2026-12-22)
 

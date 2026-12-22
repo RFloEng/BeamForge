@@ -426,6 +426,37 @@ def _to_wheels(d, centres):
         w["centre"] = list(centres[c])
 
 
+def _crossed_ties(d, links, pairing, corners, sps, target, notes):
+    """An SVJ whose tie rods cross the centre line (each one's inner joint on the other wheel's side): the rack's ends stay
+    on their own sides, with their housing and hydros, and each tie rod goes to the end on the side its inner joint is
+    on. The rack moves as one body, so the steering is the same. Changes d's beams, links and pairing in place."""
+    ends = {n for v in d["rails"].values() if {x for a, b, _ in d["hydros"] for x in (a, b)} & set(v.get("links:") or [])
+            for n in v.get("links:") or []}
+    ties = {}
+    for s, c in corners.items():
+        for k, ((o, i), (_, ti, _)) in enumerate(pairing[c]):
+            if i in ends:
+                ties[s] = (k, o, i, ti)
+    if set(ties) != {"L", "R"}:
+        return
+    (kl, ol, il, tl), (kr, or_, ir, tr) = ties["L"], ties["R"]
+    xl = target(corners["L"], sps[corners["L"]]["points"][tl])[0]
+    xr = target(corners["R"], sps[corners["R"]]["points"][tr])[0]
+    if xl >= xr or il == ir:
+        return
+    swap = {frozenset((ol, il)): (ol, ir), frozenset((or_, ir)): (or_, il)}
+    for t in ("beams", "anchor_beams"):
+        for row in d[t]:
+            to = swap.get(frozenset(row[:2]))
+            if to:
+                row[0], row[1] = to
+    links[:] = [swap.get(frozenset(x), x) for x in links]
+    for s, k, o, other in (("L", kl, ol, ir), ("R", kr, or_, il)):
+        pairing[corners[s]][k] = ((o, other), pairing[corners[s]][k][1])
+    notes.append(f"the SVJ's tie rods cross the centre line ({abs(xl - xr):.3f} m past each other): each goes to the rack "
+                 "end on its joint's side")
+
+
 def apply(data, svj, axle_name):
     """A copy of an extracted module with its nodes on the SVJ's points. Returns (data, info); info: {"targets":
     {donor id: SVJ point relative to the wheel centre}, "corner_of": {donor id: corner}, "units", "limits", "notes",
@@ -492,6 +523,8 @@ def apply(data, svj, axle_name):
 
     def target(c, rel):
         return _add(d["wheels"][c]["centre"], rel)
+
+    _crossed_ties(d, links, pairing, corners, sps, target, notes)
 
     def put(node, c, rel):
         if node in targets and math.dist(targets[node], rel) > TOL:

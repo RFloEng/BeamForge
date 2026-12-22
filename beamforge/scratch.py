@@ -1802,6 +1802,11 @@ def build(car_json):
     for part, vars_ in ((epart, evars), (gpart, gvars)):
         if isinstance((part or {}).get("vehicleController"), dict):
             vc.update(_resolve(copy.deepcopy(part["vehicleController"]), vars_))
+    idle, start = main_engine.get("idleRPM"), vc.get("clutchLaunchStartRPM")
+    if isinstance(idle, (int, float)) and isinstance(start, (int, float)) and start < idle:     # the donor's launch, over this idle
+        for k in ("clutchLaunchStartRPM", "clutchLaunchTargetRPM"):
+            if isinstance(vc.get(k), (int, float)):
+                vc[k] = round(vc[k] + idle - start)
     if electric:                                            # one motor, by its name here (a donor may name a front and a rear one)
         vc.update({"shiftLogicName": "electricMotor", "motorNames": ["mainMotor"]})
         vc.setdefault("topSpeedLimitReverse", 15)
