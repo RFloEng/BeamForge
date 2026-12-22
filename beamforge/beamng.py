@@ -262,6 +262,7 @@ def geometry(parts, tree, vars_, moves=None):
     """Nodes and beams of the configured vehicle, for drawing: {"nodes": {id: [x, y, z]}, "beams": [[a, b]],
     "parts": {node id: part}, "beam_parts": [part of each beam], "rest": {id: [x, y, z] without the
     user's moves}, "groups": {id: [node groups]}, "slides": [[slide node, rail start, rail end, spring]],
+    "welds": [[node, node]] (welded couplers: a node with couplerTag and couplerWeld, and the nearest node with that tag),
     "skin": {node id: part} (the nodes of the collision triangles), "ops": {part: [nodeOffset, nodeMove]} (the slot
     shifts the part gets, summed down the tree)}. Slot nodeOffset / nodeMove are applied to the part in
     the slot and its children (nodeOffset x mirrored by each node's side, as the game does).
@@ -277,6 +278,7 @@ def geometry(parts, tree, vars_, moves=None):
     part_moves, node_moves = moves.get("parts") or {}, moves.get("nodes") or {}
     nodes, owner, beams, beam_parts, rest, groups, ops = {}, {}, [], [], {}, {}, {}
     rails, slides, skin = {}, [], {}
+    tags, couplers = {}, {}
 
     def walk(node, off, move, user):
         name = node["part"]
@@ -305,6 +307,10 @@ def geometry(parts, tree, vars_, moves=None):
             g = r.get("group")
             groups[nid] = [str(x_) for x_ in g if x_] if isinstance(g, list) else ([str(g)] if g else [])
             owner[nid] = name
+            if isinstance(r.get("tag"), str) and r["tag"]:
+                tags[nid] = r["tag"]
+            if isinstance(r.get("couplerTag"), str) and r["couplerTag"] and r.get("couplerWeld") is True:
+                couplers[nid] = (r["couplerTag"], _num(r.get("couplerStartRadius", r.get("couplerRadius", 0.2)), vars_))
         rows = part.get("beams") or []
         if rows and isinstance(rows[0], list):
             for r in jbeam.expand_table(rows):
@@ -340,7 +346,12 @@ def geometry(parts, tree, vars_, moves=None):
     keep = [i for i, b in enumerate(beams) if b[0] in nodes and b[1] in nodes]
     slid = [[n, rails[r][0], rails[r][1], k] for n, r, k in slides
             if r in rails and n in nodes and rails[r][0] in nodes and rails[r][1] in nodes]
-    return {"nodes": nodes, "beams": [beams[i] for i in keep], "parts": owner, "beam_parts": [beam_parts[i] for i in keep],
+    welds = []
+    for n, (tag, reach) in couplers.items():                    # (at the design positions: a fit may part them, the game then pulls them together)
+        near = [(math.dist(rest[n], rest[o]), o) for o, t in tags.items() if t == tag and o != n]
+        if near and min(near)[0] <= (reach or 0.2):
+            welds.append([n, min(near)[1]])
+    return {"welds": welds, "nodes": nodes, "beams": [beams[i] for i in keep], "parts": owner, "beam_parts": [beam_parts[i] for i in keep],
             "rest": rest, "groups": groups, "ops": ops, "slides": slid, "skin": {n: p for n, p in skin.items() if n in nodes}}
 
 

@@ -357,7 +357,7 @@ PIECE_ROLES = (("tie", re.compile(r"(steer|tie).*(lever|rod|arm|link|beam)|(leve
                ("strut", re.compile(r"strut|damper|amort|dump|spring|shock|susp", re.I)))
 # running gear, trim and other things that merely have such a word in their name
 PIECE_NOT = re.compile(r"caliper|disc|disk|rotor|pad|brake|wheel|tyre|tire|rim|wiper|cockpit|dash|steer_hr|steer_lr|_hr$|"
-                       r"damage|gear|seat|interior|cinture|bolt|bullone|badge|logo|light|lamp|glass|window|door|hood|bonnet|"
+                       r"damage|gear|seat(?![_ ]?(?:leon|ibiza|toledo|altea|cordoba|arona|ateca|tarraco))|interior|cinture|bolt|bullone|badge|logo|light|lamp|glass|window|door|hood|bonnet|"
                        r"bumper|mirror|exhaust|engine|motor", re.I)
 
 

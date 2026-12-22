@@ -61,6 +61,24 @@ class TestKinematics(unittest.TestCase):
         k2 = kinematics.corner_stiffness("lever", conf, w, bl=bl, kscale={id(b): 2.0 for b in bl})
         self.assertAlmostEqual(k2["longitudinal"] / k["longitudinal"], 2.0, places=1)
 
+    def test_welded_coupler(self):
+        """A strut top welded to its mount: found in the geometry, and holding the node in the solve."""
+        head = ["id", "posX", "posY", "posZ"]
+        parts = {"p": {"part": {"nodes": [head, ["mount", 0, 0, 1, {"tag": "strutmount"}],
+                                          ["top", 0, 0, 1, {"couplerTag": "strutmount", "couplerWeld": True, "couplerStartRadius": 0.2}],
+                                          ["hitch", 0, 1, 1, {"couplerTag": "strutmount"}]]}}}
+        geo = bng.geometry(parts, {"part": "p", "children": []}, {})
+        self.assertEqual(geo["welds"], [["top", "mount"]])                    # (a coupler that does not weld is not one)
+        nodes = {"top": [0, 0, 0.6], "mount": [0, 0, 0.6], "hub": [0, 0, 0]}
+        owner = {"top": "suspension", "hub": "suspension", "mount": "body"}
+        beams = [{"a": "hub", "b": "top", "part": "suspension", "values": {"beamSpring": 1e6}}]
+        for welds, held in (([], False), ([["top", "mount"]], True)):
+            A, idx, _ = kinematics._system(nodes, owner, beams, ["hub"], [[0, 0, 0]], welds=welds)
+            f = [0.0] * len(A)
+            f[3 * idx["hub"] + 2] = 1000.0
+            move = kinematics._solve(A, f)[3 * idx["hub"] + 2]
+            self.assertEqual(abs(move - 0.002) < 1e-4, held, move)          # held: the beam and the weld in series, 2 F/k
+
 
 if __name__ == "__main__":
     unittest.main()

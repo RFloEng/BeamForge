@@ -84,7 +84,7 @@ def _clamp(x):
 
 def beams(model, configured):
     """Every beam of the active parts: [{"part", "row", "a", "b", "type", "values": {key: number},
-    "vars": {keys written as a tuning variable}}], row being the index in the part's beams table."""
+    "vars": {keys written as a tuning variable}, "cutoff": it has a dampCutoffHz}], row being the index in the part's beams table."""
     parts = beamng._parts_held(model)
     nodes = configured["geometry"]["nodes"]
     vars_ = {x["name"]: x["value"] for x in configured["variables"] if isinstance(x["value"], (int, float))}
@@ -120,7 +120,7 @@ def beams(model, configured):
                 if x is not None and math.isfinite(x):
                     vals[k] = x
             out.append({"part": name, "row": i, "a": a, "b": b, "type": str(rec.get("beamType", "")),
-                        "values": vals, "vars": var})
+                        "values": vals, "vars": var, "cutoff": rec.get("dampCutoffHz") not in (None, "", 0)})
     return out
 
 

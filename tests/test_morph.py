@@ -99,5 +99,12 @@ class Morph(unittest.TestCase):
         self.assertLess(out["n0"][0], 0.0)
 
 
+class TestMeshNames(unittest.TestCase):
+    def test_a_seat_car_is_not_a_seat(self):
+        from beamforge import morph
+        for name, inside in (("SEAT_LEON_FBUMPER_A", False), ("SEAT IBIZA_ROOF", False), ("SEAT_LEON_SEAT_FL", True), ("seat_FR", True)):
+            self.assertEqual(bool(morph.MESH_INSIDE.search(name)), inside, name)
+
+
 if __name__ == "__main__":
     unittest.main()

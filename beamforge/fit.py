@@ -164,9 +164,10 @@ def _clamp(k):
     return min(LIMITS[1], max(LIMITS[0], k))
 
 
-def mesh_surface(svj, files, yf, ground, notes=None, pieces=None):
+def mesh_surface(svj, files, yf, ground, notes=None, pieces=None, without=None):
     """The SVJ body mesh's triangles in BeamNG coordinates, placed at the front axle line yf and ground like mesh_points: an array (n, 3, 3), the whole
     mesh but its interior, wheels, brakes, suspension and helper nodes (the outer shell the skin is morphed onto); None when there is none.
+    without: a regex of further node names left out with their subtrees.
     pieces: a dict filled with the closure and panel pieces by role ({role: [(name, triangles)]}, morph.ROLES), the mesh nodes a base part's nodes go to."""
     import numpy as np
     from . import morph
@@ -179,7 +180,7 @@ def mesh_surface(svj, files, yf, ground, notes=None, pieces=None):
         with open(path, "rb") as fh:
             data = fh.read()
         glb = path.lower().endswith(".glb")
-        skip = re.compile(gltf.not_body(data, glb).pattern + "|" + morph.MESH_INSIDE.pattern, re.I)
+        skip = re.compile("|".join([gltf.not_body(data, glb).pattern, morph.MESH_INSIDE.pattern] + ([without] if without else [])), re.I)
         pos, _, prims = gltf.textured(data, is_glb=glb, under=None, skip=skip)
         if not pos or not prims:
             continue
@@ -1112,7 +1113,7 @@ def distortion(before, after, beams, limit=2.0):
                 r = math.dist(after[a], after[b]) / l0
                 if r > limit or r < 1 / limit:
                     out.append((round(r, 2), a, b))
-    return sorted(out, key=lambda x: -max(x[0], 1 / x[0]))
+    return sorted(out, key=lambda x: -max(x[0], 1 / max(x[0], 1e-9)))     # (a beam fitted to no length: worst)
 
 
 HUB_TOLERANCE = 0.025   # m: a hub within this rms gap of the SVJ upright is the same upright (moved whole)

@@ -38,7 +38,7 @@ INSIDE_PARTS = re.compile(r"interior|seat|occupant|engine|transmission|transaxle
 GEAR = re.compile(r"suspension|coilover|shock|damper|spring|hub|knuckle|upright|wheeldata|brake|swaybar|sway_bar|axle|wheel|tire|tyre|steering|rack|"
                   r"halfshaft|driveshaft|differential|transaxle|transmission|engine|enginemounts", re.I)
 # the SVJ mesh's parts that are not the outer shell
-MESH_INSIDE = re.compile(r"int_|interior|seat|cockpit|driver|helmet|steer|dash|engine|motor|roll_?cage|rollcage|pedal|gear|exhaust|undertray|"
+MESH_INSIDE = re.compile(r"int_|interior|seat(?![_ ]?(?:leon|ibiza|toledo|altea|cordoba|arona|ateca|tarraco))|cockpit|driver|helmet|steer|dash|engine|motor|roll_?cage|rollcage|pedal|gear|exhaust|undertray|"
                          r"^wheel|tyre|tire|rim|disc|brake|caliper|susp|hub_|camera|damage|wiper|mirror", re.I)
 
 

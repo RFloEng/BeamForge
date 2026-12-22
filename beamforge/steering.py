@@ -202,7 +202,7 @@ def tune_tie_rods(model, new_id, files, base=None, min_gain=0.3):
     notes, tuned, deltas = [], [], {}
     owner = configured["geometry"].get("parts") or {}
     for w in configured.get("wheels") or []:
-        if w["centre"][0] <= 0:                             # the left wheels are solved, the right ones mirror them
+        if w["centre"][0] <= 0 or not w["name"].startswith("F"):   # front only (a rear toe link is the SVJ's); left solved, right mirrored
             continue
         twin = next((x for x in configured["wheels"] if x["name"][0] == w["name"][0] and x["centre"][0] < 0), None)
         e, e2 = _tie_inner(new_id, configured, w, dirs, owner), None

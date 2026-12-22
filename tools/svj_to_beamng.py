@@ -23,7 +23,7 @@ import sys
 import zipfile
 
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
-from beamforge import beamng, pipeline, rigidity, values  # noqa: E402
+from beamforge import beamng, pipeline, rigidity, stability, values  # noqa: E402
 
 TEXT = (".jbeam", ".pc", ".json")
 
@@ -116,6 +116,7 @@ def main(argv=None):
           "| wheels", [(w["name"], round(w.get("radius") or 0, 3)) for w in nv["wheels"]])
     print("   mass and CG", values.mass_and_cg(a.id, nv))
     print("   stiffest nodes (k index, vanilla cars reach 7.5):", [(n, round(k, 2)) for n, k, _, _ in rigidity.stability(a.id, nv)[:5]])
+    print("  ", stability.text(stability.of_vehicle(a.id, nv)))       # the whole car against the physics step's limit
     print(zpath, os.path.getsize(zpath) // 1024, "KB")
     if a.install:
         shutil.copy(zpath, os.path.join(a.install, a.id + ".zip"))

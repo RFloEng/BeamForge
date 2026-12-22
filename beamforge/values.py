@@ -1068,7 +1068,7 @@ def svj_steering(svj):
 def steering_changes(model, configured, svj, take):
     """{part: {("hydros", row): {"steeringWheelLock": degrees}}} for the SVJ's turns lock to lock."""
     turns, _ = svj_steering(svj)
-    if not take.get("steering") or not turns:
+    if not take.get("steering") or not turns or turns < 1:       # under a turn: not a steering wheel's
         return {}
     rows, _ = steering_base(model, configured)
     out = {}

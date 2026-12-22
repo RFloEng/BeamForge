@@ -55,12 +55,12 @@ def _solve(A, b):
     return x
 
 
-def _system(nodes, owner, load, axle, centres, kscale=None, slides=None):
+def _system(nodes, owner, load, axle, centres, kscale=None, slides=None, welds=None):
     """The stiffness matrix of the suspension around some axle nodes: (A, {node: index}, stiffest k).
     The free nodes: the suspension reached from the axle nodes through suspension beams, within REACH
     of the wheel centres; everything else is held. load: the beams that carry ({"a", "b", "part",
     "values"}); kscale: {id(beam): factor} on their k; slides: [[node, rail start, rail end, spring]],
-    a slide node held across its rail (free along it). A weak glue along the beams fills the
+    a slide node held across its rail (free along it); welds: [[node, node]], couplers welded together (a strut top to its mount). A weak glue along the beams fills the
     directions no beam holds."""
     near = {}
     for b in load:
@@ -73,6 +73,9 @@ def _system(nodes, owner, load, axle, centres, kscale=None, slides=None):
     for sn, ra, rb, _ in slides or ():
         ride.setdefault(ra, []).append(sn)
         ride.setdefault(rb, []).append(sn)
+    for a, b in welds or ():
+        ride.setdefault(a, []).append(b)
+        ride.setdefault(b, []).append(a)
     free, todo = set(axle), list(axle)
     while todo:
         n = todo.pop()
@@ -131,6 +134,16 @@ def _system(nodes, owner, load, axle, centres, kscale=None, slides=None):
         kmax = max(kmax, k)
     if not kmax:
         return A, idx, 0.0
+    for a, c in welds or []:                              # a weld holds its two nodes together every way, as stiff as the stiffest beam
+        if a not in nodes or c not in nodes or not ({a, c} & set(idx)):
+            continue
+        for p, q in ((a, c), (c, a)):
+            if p not in idx:
+                continue
+            for i in range(3):
+                A[3 * idx[p] + i][3 * idx[p] + i] += kmax
+                if q in idx:
+                    A[3 * idx[p] + i][3 * idx[q] + i] -= kmax
     glue = kmax * GLUE
     for b in load:
         a, c = b["a"], b["b"]
@@ -169,7 +182,7 @@ def corner_stiffness(model, configured, wheel, nodes=None, bl=None, springs=None
     load = [b for b in bl if (b["part"], b["row"]) not in dampers and b["values"].get("beamSpring", 0) > 0
             and ((b["part"], b["row"]) in spring_rows or not NO_LOAD.search(b["type"]))]
     out = {}
-    A0, idx, kmax = _system(nodes, owner, load, axle, [centre], kscale, geo.get("slides"))
+    A0, idx, kmax = _system(nodes, owner, load, axle, [centre], kscale, geo.get("slides"), geo.get("welds"))
     if not kmax:
         return {}
     for name, axis in (("lateral", 0), ("longitudinal", 1)):
@@ -416,7 +429,7 @@ def follows_wheel(model, configured, wheel, bl=None, springs=None, share=0.2):
             and b["values"].get("beamSpring", 0) > 0]
     axle = [wheel["node1"], wheel["node2"]]
     centre = [(nodes[axle[0]][i] + nodes[axle[1]][i]) / 2 for i in range(3)]
-    A, idx, kmax = _system(nodes, owner, load, axle, [centre], slides=geo.get("slides"))
+    A, idx, kmax = _system(nodes, owner, load, axle, [centre], slides=geo.get("slides"), welds=geo.get("welds"))
     if not kmax:
         return set()
     f = [0.0] * len(A)
@@ -453,7 +466,7 @@ def bump_toe(model, configured, wheel, nodes=None, bl=None, springs=None):
     if not all(n in nodes for n in axle):
         return None
     centre = [(nodes[axle[0]][i] + nodes[axle[1]][i]) / 2 for i in range(3)]
-    A, idx, kmax = _system(nodes, owner, load, axle, [centre], None, geo.get("slides"))
+    A, idx, kmax = _system(nodes, owner, load, axle, [centre], None, geo.get("slides"), geo.get("welds"))
     if not kmax:
         return None
     f = [0.0] * len(A)
